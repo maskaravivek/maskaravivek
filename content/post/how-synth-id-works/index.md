@@ -123,7 +123,7 @@ That `c2pa.watermarked.unbound` action is OpenAI essentially leaving a signed no
 
 Gemini tells a different story.
 
-{{< figure src="gemini_macbook.png" caption="A newer Gemini image — C2PA manifest present, but Google doesn't log SynthID in it" >}}
+{{< figure src="gemini_macbook.jpg" caption="A newer Gemini image — C2PA manifest present, but Google doesn't log SynthID in it" >}}
 
 The newer Gemini endpoint also includes a C2PA manifest, but compare what's inside:
 
