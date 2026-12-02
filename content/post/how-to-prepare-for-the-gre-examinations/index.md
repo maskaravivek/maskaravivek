@@ -50,6 +50,8 @@ If you have any other questions, please ask in the comments. I will answer it an
 
 You should finish off your GRE and TOEFL examinations at least one month before the applications open for the term that you are targeting. For fall, most of the colleges start accepting applications by August or September. So its best to give the GRE by June or July. Don’t worry if you aren’t ready by June-July. It is best to take the test once you feel confident so that you can avoid making a second attempt.
 
+If you are also taking the TOEFL or IELTS, the [IELTS/TOEFL Score Calculator](https://www.freecalculator.io/visa/ielts-toefl-score-impact-calculator) shows how your section scores stack up against common admission requirements.
+
 #### How much time is needed for preparation?
 
 Based on my experience, 2–3 months is quite sufficient to prepare well for the GRE. I was working full time as a Software Engineer while preparing for the examinations and had to manage my time accordingly. IMO, if you are diligent, it is easy to manage your schedule and give ample time for the preparations along with job/college studies.
@@ -63,6 +65,8 @@ The first step of preparation is to find any free practice test and write it. Yo
 #### What is a good score?
 
 In my opinion, any score above 320 is a good score. For most of the colleges, GRE is just a parameter for elimination. So if you score more than 320, then you will probably clear the elimination criteria for most of the colleges.
+
+Remember that admissions committees look at your GPA alongside the GRE. If your transcript uses a different scale, the [GPA Calculator](https://www.freecalculator.io/education/gpa-calculator) converts it to the 4.0 scale most US universities expect.
 
 ### Resources
 

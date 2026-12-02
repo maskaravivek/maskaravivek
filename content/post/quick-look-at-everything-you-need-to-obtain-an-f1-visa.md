@@ -55,6 +55,8 @@ Go to the US travel docs website and schedule an appointment.
 
 Before you schedule an appointment you need to pay the Visa fee of **160$**. You can go here to find more information about how to pay the fees:
 
+**Update:** the F1 visa application fee has gone up since this was written. Check the current amount for your country with the [Visa Fees Calculator](https://www.freecalculator.io/visa/visa-fees-calculator) before you pay.
+
 [Pay the fees for the U.S. Visa](https://www.ustraveldocs.com/in/in-niv-paymentinfo.asp "https://www.ustraveldocs.com/in/in-niv-paymentinfo.asp")
 
 **Note:**
@@ -85,6 +87,8 @@ Here’s the exhaustive list of documents that you should carry for your Visa in
 - **Previous Work Experience Documents:** Appointment letter, Experience letter, and Job Reliving letter.
 
 [maskaravivek/MS-Resources](https://github.com/maskaravivek/MS-Resources "https://github.com/maskaravivek/MS-Resources")
+
+If you are still at the application stage, the [IELTS/TOEFL Score Calculator](https://www.freecalculator.io/visa/ielts-toefl-score-impact-calculator) shows how your section scores compare against typical university and visa requirements.
 
 #### Interview Experience
 
