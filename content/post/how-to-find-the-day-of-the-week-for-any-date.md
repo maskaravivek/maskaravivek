@@ -20,6 +20,8 @@ aliases:
 
 In this post, I will show you how you can calculate the day of the week for any date using Zeller’s formula.
 
+If you just want the answer for a specific date, use the free [Day of the Week Calculator](https://www.freecalculator.io/date/day-of-week-calculator) on FreeCalculator. It also shows the day of the year, ISO week number, and days remaining in the year. The rest of this post explains the math behind it.
+
 The formula was proposed by a Reverend Zeller.
 
 [Zeller's congruence](https://en.wikipedia.org/wiki/Zeller%27s_congruence "https://en.wikipedia.org/wiki/Zeller%27s_congruence")
@@ -79,6 +81,8 @@ public String dayOfTheWeek(int day, int month, int year) {
     return days[rem];
 }
 ```
+
+You can verify the output of this code for any date with the [Day of the Week Calculator](https://www.freecalculator.io/date/day-of-week-calculator).
 
 * * *
 Written on May 20, 2020 by Vivek Maskara.
