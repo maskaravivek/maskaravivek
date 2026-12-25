@@ -225,7 +225,8 @@ function whereabouts() {
 function drawMeta() {
   $('clock').textContent = clock(T.mins); $('where').textContent = whereabouts();
   const all = T.plan.days.flatMap(d => d.stops), seen = all.filter(s => T.visited.has(s.place.id)).length, f = T.found.size;
-  $('tally').textContent = `${seen} of ${plural(all.length, 'place')} stamped` + (f ? `, ${plural(f, 'surprise')} found` : '');
+  const text = performance.now() < T.copied ? 'Link copied' : `${seen} of ${plural(all.length, 'place')} stamped` + (f ? `, ${plural(f, 'surprise')} found` : '');
+  if ($('tally').textContent !== text) $('tally').textContent = text;   // only real changes, so screen readers aren't told every frame
 }
 function drawStrip() {
   $('stops').replaceChildren(...stops().map((s, i) => h('li', {}, h('button', { type: 'button', title: s.place.name,
@@ -283,6 +284,17 @@ function findCard(f, fresh) {
     h('div', { className: 'actions' }, h('a', { className: 'btn', href: f.url, target: '_blank', rel: 'noopener' }, 'Read more'))));
   if (fresh) T.cardTimer = setTimeout(closeCard, 7000);
 }
+/** The phone's own share menu, or a copied link on computers. Resolves true when the link was copied. */
+async function share() {
+  const t = T, url = `${location.origin}${location.pathname}?list=${t.list.id}`, title = `${t.list.title} · Wander`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title, text: `Walk through ${t.list.title} in 3D`, url }); return false; } catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  try { await navigator.clipboard.writeText(url); } catch { prompt('Copy this link to share the trip:', url); return false; }
+  if (active(t)) { t.copied = performance.now() + 2500; drawMeta(); setTimeout(() => active(t) && drawMeta(), 2600); }
+  return true;
+}
+$('share').onclick = share;
 const mystery = () => card(h('div', { className: 'body noimg' }, h('h2', {}, 'What could this be?'), h('p', {}, 'A sight that isn\'t on your list. Pass by to find out.')));
 function dayCard() {
   const list = stops(), i = T.day, total = list.reduce((s, x) => s + (x.leg?.km || 0), 0), more = i + 1 < T.plan.days.length, ll = p => `${p.lat},${p.lon}`, ps = list.map(s => s.place);
@@ -293,6 +305,7 @@ function dayCard() {
   card(h('div', { className: 'body' }, h('h2', { className: 'big' }, `Day ${i + 1} done`), ul,
     h('p', {}, `${plural(list.length, 'stop')}, ${total < 10 ? total.toFixed(1) : Math.round(total)} km, home by ${clock(list.at(-1).end)}.`), f.length > 0 && h('p', {}, `Found on the way: ${f.map(x => x.name).join(', ')}.`),
     h('div', { className: 'actions' }, more && h('button', { type: 'button', className: 'go', onclick: () => openDay(i + 1) }, `On to day ${i + 2}`), ps.length > 1 && h('a', { className: 'btn', href: dir.href, target: '_blank', rel: 'noopener' }, 'Directions in Google Maps'),
+      h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; if (await share()) { b.textContent = 'Link copied'; setTimeout(() => b.textContent = 'Share', 2500); } } }, 'Share'),
       h('button', { type: 'button', onclick: () => { list.forEach(s => T.visited.delete(s.place.id)); save(); openDay(i); } }, 'Walk it again'))));
   if (T.world) frameDay();
 }
