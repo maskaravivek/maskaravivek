@@ -93,7 +93,6 @@
     {{ partial "page_links_div.html" $page }}
   {{end}}
 
-  {{/* Pages without an image show the line only when they ask for it. */}}
-  {{ if $page.Params.mdedit_line }}{{ partial "mdedit_line.html" $page }}{{ end }}
+  {{ if and (eq $page.Type "post") (not $page.IsNode) }}{{ partial "mdedit_line.html" $page }}{{ end }}
 </div>
 {{end}}

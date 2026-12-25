@@ -11,7 +11,6 @@ lastmod: 2026-11-26T00:00:00-05:00
 featured: false
 draft: false
 projects: []
-mdedit_line: true
 ---
 
 We are living in an era where most of the products are available for purchase at a click of a button. Even then buying something as simple as a cordless drill usually means opening multiple apps to compare prices across retailers such as Amazon, Walmart, Best Buy etc. I found myself spending several minutes comparing prices, delivery speed, availability across multiple apps and websites before finalizing which platform suits my needs the best. Moreover, often while shopping for home products, i can only describe the use or function (eg. screws for mounting microwave) of the item, but can't recall its actual name. The retail app searches usually don't work if you try to just. describe the function. I decided to build a simple app to solve this.

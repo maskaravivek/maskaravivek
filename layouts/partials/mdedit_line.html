@@ -1,5 +1,5 @@
 {{/* The mdedit.ai line under a post's title. */}}
-{{ if in .Params.tags "Jupyter" }}
+{{ if in (default slice .Params.tags) "Jupyter" }}
 <h5>This post was written using a Jupyter notebook. Convert your own with <a href="https://app.mdedit.ai/tools/converter/ipynb-to-markdown">mdedit.ai's ipynb → Markdown converter</a>.</h5>
 {{ else }}
 <h5>Writing a dev blog? I built <a href="https://mdedit.ai/">mdedit.ai</a> and use it to write mine. Join 12,000+ users.</h5>
