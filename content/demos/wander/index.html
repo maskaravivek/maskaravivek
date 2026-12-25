@@ -24,6 +24,7 @@
 <body>
 <main id="home">
   <div class="home-inner">
+    <button type="button" class="sound" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="waves" d="M15.500 9a4.500 4.500 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
     <h1>Wander</h1>
     <p class="lede">Paste a Google Maps list. Walk through it, day by day.</p>
     <form id="paste">
@@ -42,7 +43,7 @@
 <main id="trip" hidden>
   <div id="map"></div>
   <section id="head" class="panel" aria-label="Trip">
-    <div class="title-row"><h1 id="city"></h1><button id="home-btn" class="quiet">All lists</button></div>
+    <div class="title-row"><h1 id="city"></h1><button type="button" class="sound" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="waves" d="M15.500 9a4.500 4.500 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="home-btn" class="quiet">All lists</button></div>
     <p id="summary"></p>
     <div id="days" role="group" aria-label="Day"></div>
     <div id="meta"><p id="now"><span id="clock"></span><span id="where"></span></p><span id="tally" role="status"></span><button id="share" type="button" aria-label="Share this trip"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Share</span></button></div>

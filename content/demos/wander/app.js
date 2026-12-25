@@ -2,6 +2,7 @@ import { plan, schedule, clock, km, estimateLeg, isRoadTrip, isFood } from './pl
 import { CATS } from './categories.js';
 import { createWorld } from './world.js';
 import { foodArt } from './food.js';
+import { play, music } from './sound.js';
 import { routeLeg, driveTimes, path, bearing, lookAround } from './geo.js';
 
 const STARTERS = ['y9Cy7rdeV7A_dwZdTjlQZomgWFcCwQ', 'Z9lgCUI3Pzps8s0sR39vZjMfObcNuw', 'TJ-4mhSbbEYiVCfp-VW4vA', 'DK3cn4SrcqaO-hhbCzixlJ-k-WBAdQ', 'uABJXd7ot4FOV2hyqpwmf_7xupUf7w'];
@@ -62,7 +63,7 @@ const myLists = () => [...new Set([...store.get('lists', []), ...STARTERS])];
 const remember = l => { memo.set(l.id, l); const ids = myLists().filter(i => i !== l.id); store.set('lists', [l.id, ...ids].slice(0, 24)); };
 
 function showHome() {
-  leaveTrip(); $('trip').hidden = true; $('home').hidden = false; document.title = 'Wander';
+  leaveTrip(); music(false); $('trip').hidden = true; $('home').hidden = false; document.title = 'Wander';
   $('lists').replaceChildren(...myLists().map(id => {
     const li = h('li'), draw = l => {
       const b = h('button', { type: 'button', onclick: () => open(l) }); b.innerHTML = sketch(plan0(l));
@@ -85,7 +86,7 @@ $('paste').addEventListener('submit', async e => {
   try { const l = await fetchList($('url').value); $('paste-msg').textContent = ''; $('url').value = ''; open(l); }
   catch (err) { $('paste-msg').textContent = err.message; } finally { btn.disabled = false; }
 });
-function open(l) { remember(l); history.pushState({}, '', '?list=' + l.id); startTrip(l); }
+function open(l) { music(true); remember(l); history.pushState({}, '', '?list=' + l.id); startTrip(l); }
 async function route() {
   const id = new URLSearchParams(location.search).get('list');
   if (!id) return showHome();
@@ -306,6 +307,7 @@ function stopCard(i, arrived = false) {
     w?.img && h('p', { className: 'credit' + (arrived ? ' extra' : '') }, h('a', { href: w.url, target: '_blank', rel: 'noopener' }, 'Photo from Wikipedia'))));
 }
 function findCard(f, fresh) {
+  if (fresh) play('find');
   card(photo(f), h('div', { className: 'body' }, h('h2', {}, fresh ? `You found ${f.name}` : f.name), f.about && h('p', {}, f.about[0].toUpperCase() + f.about.slice(1) + '.'), fresh && h('p', { className: 'extra' }, 'Not on your list, but right on your way.'),
     h('div', { className: 'actions' }, h('a', { className: 'btn', href: f.url, target: '_blank', rel: 'noopener' }, 'Read more'))));
   if (fresh) T.cardTimer = setTimeout(closeCard, 7000);
@@ -323,6 +325,7 @@ async function share() {
 $('share').onclick = share;
 const mystery = () => card(h('div', { className: 'body noimg' }, h('h2', {}, 'What could this be?'), h('p', {}, 'A sight that isn\'t on your list. Pass by to find out.')));
 function dayCard() {
+  play('done');
   const list = stops(), i = T.day, total = list.reduce((s, x) => s + (x.leg?.km || 0), 0), next = nextDay(), ll = p => `${p.lat},${p.lon}`, ps = list.map(s => s.place);
   const dir = new URL('https://www.google.com/maps/dir/'); const q = { api: 1, origin: ll(ps[0]), destination: ll(ps.at(-1)), travelmode: list.every(s => !s.leg || s.leg.mode === 'walk') ? 'walking' : 'driving' };
   if (ps.length > 2) q.waypoints = ps.slice(1, -1).slice(0, 9).map(ll).join('|'); dir.search = new URLSearchParams(q);
@@ -339,7 +342,7 @@ function dayCard() {
 // ---------- moving ----------
 $('walk').onclick = go;
 async function go() {
-  const t = T; if (!t) return;
+  const t = T; if (!t) return; music(true);
   if (t.move) { t.fast = !t.fast; return drawWalk(); }
   const i = t.at + 1, s = stops()[i]; if (!s) return !t.wrapped ? dayCard() : nextDay() < 0 ? again() : openDay(nextDay());
   closeCard(); t.follow = true; t.fast = false;
@@ -423,7 +426,7 @@ function bump() { // walked into one of today's stops
   if (i >= 0) collect(i);
 }
 function collect(i) {
-  const s = stops()[i], first = !T.visited.has(s.place.id); T.visited.add(s.place.id);
+  const s = stops()[i], first = !T.visited.has(s.place.id); if (first) play('stamp'); T.visited.add(s.place.id);
   while (T.at + 1 < stops().length && T.visited.has(stops()[T.at + 1].place.id)) T.at++;
   if (i === T.at) T.mins = s.start; T.fresh = s.place.id; save();
   if (T.world) { drawPins(); drawRoute(); T.world.setTime(T.mins); } drawHead(); drawStrip(); stopCard(i, first);

@@ -14,11 +14,14 @@ button:active { transform: translateY(1px); }
 button:disabled { cursor: default; opacity: .55; }
 .go { background: var(--mint); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 15px; border-radius: 12px; }
 .quiet { background: none; color: var(--mist); padding: 0 8px; font-size: 14px; }
+.sound { flex: none; width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; }
+.sound[aria-pressed=false] .waves, .sound[aria-pressed=true] .cross { display: none; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; }
 
 /* Home */
 .home-inner { max-width: 1080px; margin: 0 auto; padding: clamp(32px, 9vh, 96px) 24px 64px; }
+#home .sound { float: right; background: var(--ink); }
 #home h1 { font: 800 clamp(48px, 10vw, 104px)/1 var(--display); letter-spacing: -.02em; }
 .lede { font-size: clamp(18px, 2.4vw, 24px); color: var(--mist); margin: 16px 0 32px; }
 #paste label { display: block; font-weight: 700; margin-bottom: 8px; }
@@ -43,6 +46,7 @@ a { color: inherit; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #city { font: 800 clamp(24px, 3vw, 36px)/1.1 var(--display); overflow-wrap: anywhere; min-width: 0; }
 #home-btn { flex: none; }
+.title-row .sound { margin-left: auto; }
 #summary { font-size: 15px; line-height: 1.4; color: var(--mist); }
 #days { display: flex; flex-wrap: wrap; gap: 8px; }
 #days button { flex: 1 1 50px; padding: 0 6px; font-size: 15px; white-space: nowrap; }
@@ -164,10 +168,11 @@ a { color: inherit; }
   #home h2 { margin: 14px 0 10px; }
   #lists { grid-template-columns: 1fr; gap: 10px; }
 }
+@media (max-width: 370px) { #home h1 { font-size: 42px; } }
 /* Sideways */
 @media (min-width: 561px) and (max-height: 500px) {
   #trip { --foot: 78px; }
-  #head { width: 268px; }
+  #head { width: 286px; }
   #days { gap: 4px; margin-right: 6px; }
   #days button { font-size: 14px; flex-basis: 40px; padding: 0 2px; }
   #days .step, #days.many .step { flex-basis: 36px; }
