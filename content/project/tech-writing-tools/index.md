@@ -1,8 +1,8 @@
 ---
 # Documentation: https://sourcethemes.com/academic/docs/managing-content/
 
-title: "AI Powered Markdown Editor"
-summary: "AI powered Markdown Editor for developers with markdown editor and renderer."
+title: "mdedit.ai"
+summary: "An AI-powered Markdown editor built for developers and tech writers. 12,000+ users write, edit, and publish with it."
 authors: [admin]
 tags: [Applications]
 categories: [Applications]

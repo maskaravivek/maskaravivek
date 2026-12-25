@@ -17,7 +17,7 @@ height = ""
 # Duplicate an `[[item]]` block to add more slides.
 [[item]]
   title = "mdedit.ai"
-  content = "An AI-powered Markdown editor built for developers and tech writers. 8,000+ writers use it to write, edit, and publish seamlessly.<br><br>"
+  content = "An AI-powered Markdown editor built for developers and tech writers. 12,000+ users rely on it to write, edit, and publish seamlessly.<br><br>"
   align = "center"
 
   overlay_color = "#2E86AB"
