@@ -82,35 +82,76 @@ function sameName(a, b) {
   return a === b || (Math.min(a.length, b.length) > 5 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)));
 }
 
+/** Ask Wikipedia, one request at a time: it refuses bursts. Answers are kept in the browser for a month. */
+let wikiQueue = Promise.resolve();
+function wiki(ask, alive = () => true) {
+  const key = 'wander.wiki.' + Object.values(ask).join(); let old;
+  try { old = JSON.parse(keep.getItem(key)); } catch {}
+  if (old && Date.now() - old.at < 30 * 864e5) return Promise.resolve(old);
+  const run = async () => {
+    const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', ...ask, prop: 'pageimages|coordinates|description|info', pithumbsize: 480, pilimit: 50, colimit: 50 });
+    for (const last of [false, false, true]) {
+      if (!alive()) return null;
+      let wait = 2;
+      try {
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(9000) });
+        if (res.ok) {
+          const d = (await res.json()).query || {}, out = { at: Date.now(), moves: [...d.normalized || [], ...d.redirects || []].map(m => ({ from: m.from, to: m.to })),
+            // Only pages with a picture and a place on the map are any use here.
+            pages: (d.pages || []).filter(p => p.coordinates && p.thumbnail).map(p => ({ id: 'w' + p.pageid, name: p.title.replace(/ \(.*\)$/, ''), title: p.title, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon,
+              img: p.thumbnail.source, about: p.description || '', size: p.length || 0, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` })) };
+          try { keep.setItem(key, JSON.stringify(out)); } catch {}
+          return out;
+        }
+        if (res.status !== 429 && res.status < 500) return null;
+        wait = Math.min(20, +res.headers.get('retry-after') || 5);
+      } catch {}
+      if (!last) await new Promise(r => setTimeout(r, wait * 1000));
+    }
+    return null;
+  };
+  const r = wikiQueue.then(run); wikiQueue = r; return r;
+}
+
 /** Photos for the day's stops, and sights the route passes that aren't on the list. */
-export async function lookAround(stops, legs, road, listNames) {
-  const spots = stops.filter(p => !isFood(p.cat)).map(p => [p.lon, p.lat]);
-  const line = legs.flatMap(l => l.coords);
+export async function lookAround(stops, legs, road, { places, city, early, alive = () => true }) {
+  const line = legs.flatMap(l => l.coords), sights = stops.filter(p => !isFood(p.cat)), pages = new Map(), photos = {};
+  const add = list => list?.forEach(p => pages.set(p.id, p));
+  // One request looks up the whole trip by name; only what's left needs a search nearby.
+  const known = places.filter(p => !isFood(p.cat));
+  if (known.length) {
+    // "Natural History Museum" is many places; "Natural History Museum, London" is one.
+    const asked = known.map(p => p.name.split(/ [|–-] /)[0].replace(/[|#<>[\]{}]/g, ' ').trim()), full = asked.map(n => `${n}, ${city}`);
+    // "Museum of The Future" is filed as "Museum of the Future", and an overlook is best shown by what it looks over.
+    const tidy = asked.map(n => n.replace(/(?<=\S )(The|Of|And|At|In|On)(?= )/g, w => w.toLowerCase()).replace(/( (Overlook|Lookout|Viewpoint|Parking Lot|Parking|Trailhead|Sign))+$/i, ''));
+    const found = await wiki({ titles: [...new Set([...tidy, ...full, ...asked])].slice(0, 50).join('|'), redirects: 1 });
+    add(found?.pages);
+    known.forEach((s, i) => {
+      for (let t of [full[i], asked[i], tidy[i]]) {
+        for (const m of found?.moves || []) if (m.from === t) t = m.to;
+        const w = found?.pages.find(p => p.title === t && km(p, s) < (road ? 30 : 3)); if (w) return photos[s.id] = w;
+      }
+    });
+    early?.({ ...photos });
+  }
+  const spots = [], near2 = (a, r) => spots.some(b => km(a, b) < r);
   if (line.length > 1) {
-    const p = path(line), n = Math.min(6, Math.max(2, Math.ceil(p.total / (road ? 40 : 1.2))));
-    for (let i = 0; i < n; i++) spots.push(p.at(p.total * (i + .5) / n).pos);
-  } else if (!spots.length && stops[0]) spots.push([stops[0].lon, stops[0].lat]);
-  const pages = new Map();
-  await Promise.all(spots.map(async ([lon, lat]) => {
-    const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: 2, origin: '*', generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: road ? 10000 : 900, ggslimit: 50,
-      prop: 'pageimages|coordinates|description|info', pithumbsize: 480, pilimit: 50, colimit: 50 });
-    try {
-      const res = await fetch(`https://en.wikipedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(9000) });
-      for (const p of (await res.json()).query?.pages || []) if (p.coordinates) pages.set(p.pageid, p);
-    } catch {}
-  }));
-  const all = [...pages.values()].map(p => ({ id: 'w' + p.pageid, name: p.title.replace(/ \(.*\)$/, ''), title: p.title, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon,
-    img: p.thumbnail?.source, about: p.description || '', size: p.length || 0, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` }));
-  const photos = {};
-  for (const s of stops) if (!isFood(s.cat)) {
-    const m = all.filter(w => w.img && sameName(w.name, s.name)).sort((a, b) => b.size - a.size)[0];
+    const p = path(line), n = Math.min(3, Math.max(2, Math.ceil(p.total / (road ? 40 : 1.2))));
+    for (let i = 0; i < n; i++) { const [lon, lat] = p.at(p.total * (i + .5) / n).pos; if (!near2({ lon, lat }, road ? 5 : .5)) spots.push({ lon, lat }); }
+  } else if (stops[0]) spots.push(stops[0]);
+  for (const s of sights) if (spots.length < 4 && !photos[s.id] && !near2(s, road ? 3 : .25)) spots.push(s);
+  for (const p of spots) if (alive()) add((await wiki({ generator: 'geosearch', ggscoord: `${p.lat.toFixed(3)}|${p.lon.toFixed(3)}`, ggsradius: road ? 10000 : 900, ggslimit: 50 }, alive))?.pages);
+  const all = [...pages.values()];
+  for (const s of sights) if (!photos[s.id]) {
+    // A pub called "Waxy O'Connor's London" is not London.
+    const m = all.filter(w => sameName(w.name, s.name) && norm(w.name) !== norm(city) && !/\b(capital|city|town|borough|district)\b/i.test(w.about) && km(w, s) < (road ? 8 : 1)).sort((a, b) => b.size - a.size)[0];
     if (m) photos[s.id] = m;
   }
   const reach = road ? 2.5 : 0.11, near = [];
   const sample = path(line.length > 1 ? line : [[0, 0], [0, 0]]), step = road ? .5 : .03, pts = [];
   if (line.length > 1) for (let d = 0; d <= sample.total; d += Math.max(step, sample.total / 1500)) pts.push(sample.at(d).pos);
   for (const w of all) {
-    if (!w.img || w.size < 7000 || DULL.test(w.about) || DULL.test(w.name) || /\b\d{4}\b/.test(w.name) || listNames.some(n => sameName(n, w.name))) continue;
+    if (w.size < 7000 || DULL.test(w.about) || DULL.test(w.name) || /\b\d{4}\b/.test(w.name) || places.some(p => sameName(p.name, w.name))) continue;
     if (pts.some(p => km({ lon: p[0], lat: p[1] }, w) < reach)) near.push(w);
   }
   near.sort((a, b) => b.size - a.size);

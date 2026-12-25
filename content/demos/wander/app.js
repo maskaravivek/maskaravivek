@@ -1,6 +1,7 @@
-import { plan, schedule, clock, km, estimateLeg, isRoadTrip } from './planner.js';
+import { plan, schedule, clock, km, estimateLeg, isRoadTrip, isFood } from './planner.js';
 import { CATS } from './categories.js';
 import { createWorld } from './world.js';
+import { foodArt } from './food.js';
 import { routeLeg, driveTimes, path, bearing, lookAround } from './geo.js';
 
 const STARTERS = ['y9Cy7rdeV7A_dwZdTjlQZomgWFcCwQ', 'Z9lgCUI3Pzps8s0sR39vZjMfObcNuw', 'TJ-4mhSbbEYiVCfp-VW4vA', 'DK3cn4SrcqaO-hhbCzixlJ-k-WBAdQ', 'uABJXd7ot4FOV2hyqpwmf_7xupUf7w'];
@@ -189,7 +190,8 @@ async function openDay(i) {
   retime(); const off = from ? 0 : 1; t.legs = list.map((_, k) => k < off ? null : got[k - off]);
   if (!t.move) t.mins = t.at >= 0 ? stops()[t.at].end : stops()[0].depart;
   drawRoute(); drawStrip(); drawHead();
-  const look = await lookAround(list.map(s => s.place), t.legs.filter(Boolean), t.road, t.list.places.map(p => p.name)); if (!ok()) return;
+  const look = await lookAround(list.map(s => s.place), t.legs.filter(Boolean), t.road, {
+    places: t.list.places.map(p => ({ ...p, cat: t.cats[p.id] || p.cat })), city: t.list.title, alive: ok, early: found => { if (active(t)) Object.assign(t.look.photos, found); } }); if (!ok()) return;
   t.look = { ...look, photos: { ...t.look.photos, ...look.photos } }; drawPins(); drawHead();
 }
 function retime() { // same order, real street times
@@ -262,6 +264,8 @@ function card(...kids) { const c = $('card'); c.replaceChildren(h('button', { ty
 function closeCard() { $('card').hidden = true; if (T) { clearTimeout(T.cardTimer); arrange(); } }
 const photo = w => w?.img ? h('img', { src: w.img, alt: w.name, onerror() { this.remove(); arrange(); } }) : null;
 
+const drawn = p => { const d = h('div', { className: 'art' }); d.setAttribute('aria-hidden', 'true'); d.innerHTML = foodArt(p); return d; };
+
 function look(i) {
   const s = stops()[i], p = s.place; stopCard(i);
   if (T.world && !T.move) { T.follow = true; fly(p); }
@@ -270,7 +274,7 @@ function stopCard(i, arrived = false) {
   const s = stops()[i], p = s.place, w = T.look.photos?.[p.id], done = T.visited.has(p.id);
   const by = s.leg && `${lasts(Math.max(1, s.leg.mins))} ${{ walk: 'on foot', ride: 'by taxi or transit', drive: 'by car' }[s.leg.mode]} (${s.leg.km < 10 ? s.leg.km.toFixed(1) : Math.round(s.leg.km)} km)`;
   const pick = h('select', { onchange: e => { T.cats[p.id] = e.target.value; save(); rebuild(); } }, ...Object.entries(CATS).map(([k, c]) => h('option', { value: k, selected: k === p.cat }, c.label)));
-  card(photo(w), h('div', { className: 'body' + (w?.img ? '' : ' noimg') },
+  card(photo(w) || isFood(p.cat) && drawn(p), h('div', { className: 'body' + (w?.img || isFood(p.cat) ? '' : ' noimg') },
     arrived && h('p', {}, 'Stamped!'), h('h2', {}, p.name), h('p', {}, `${clock(s.start)} to ${clock(s.end)}. ${by ? by + ' to get here.' : 'First stop of the day.'}`),
     p.note.length > 1 && h('p', { className: 'note' }, p.note), w?.about && h('p', { className: arrived ? 'extra' : '' }, w.about), p.offroad && h('p', {}, `This pin is ${Math.round(p.offroad)} km from the nearest road, so travel times to and from it are a rough guess.`), p.address && h('p', { className: arrived ? 'extra' : '' }, p.address),
     h('div', { className: 'actions' }, h('a', { className: 'btn', href: p.url, target: '_blank', rel: 'noopener' }, 'Google Maps'),
