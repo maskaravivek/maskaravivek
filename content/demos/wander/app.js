@@ -172,7 +172,7 @@ function arrange() {
 const showNext = () => $('stops').children[Math.min(T.at + 1, stops().length - 1)]?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
 async function openDay(i) {
-  const t = T; t.day = i; t.move = null; t.look = { photos: t.look.photos || {}, finds: [] }; save();
+  const t = T; t.day = i; t.move = null; t.wrapped = false; t.look = { photos: t.look.photos || {}, finds: [] }; save();
   const token = t.token = {}; const ok = () => active(t) && t.token === token;
   closeCard(); t.at = -1; while (t.at + 1 < stops().length && t.visited.has(stops()[t.at + 1].place.id)) t.at++;
   const list = stops(), from = today().from, here = t.at >= 0 ? list[t.at].place : from || list[0].place;
@@ -251,10 +251,17 @@ function drawStrip() {
     h('small', {}, `${clock(s.start)} · ${CATS[s.place.cat].short}`), h('span', {}, s.place.name)))));
   showNext(); drawWalk();
 }
+/** The next day with something left to see, or -1 once the whole trip is stamped. */
+function nextDay() {
+  const n = T.plan.days.length, left = i => T.plan.days[i].stops.some(s => !T.visited.has(s.place.id));
+  for (let k = 1; k < n; k++) if (left((T.day + k) % n)) return (T.day + k) % n;
+  return -1;
+}
+function again() { stops().forEach(s => T.visited.delete(s.place.id)); save(); openDay(T.day); }
 function drawWalk() {
   arrange();
   const s = stops()[T.at + 1], b = $('walk'); b.hidden = false;
-  b.textContent = T.move ? (T.fast ? 'Slower' : 'Faster') : !s ? 'Finish the day' : T.at < 0 && !today().from ? 'Start the day' : { walk: 'Keep walking', ride: 'Take a ride', drive: 'Drive on' }[s.leg.mode];
+  b.textContent = T.move ? (T.fast ? 'Slower' : 'Faster') : !s ? (!T.wrapped ? 'Finish the day' : nextDay() < 0 ? 'Walk it again' : `On to day ${nextDay() + 1}`) : T.at < 0 && !today().from ? 'Start the day' : { walk: 'Keep walking', ride: 'Take a ride', drive: 'Drive on' }[s.leg.mode];
 }
 function rebuild() { replan(); T.day = Math.min(T.day, T.plan.days.length - 1); T.real.size && retime(); openDay(T.day); }
 
@@ -316,17 +323,17 @@ async function share() {
 $('share').onclick = share;
 const mystery = () => card(h('div', { className: 'body noimg' }, h('h2', {}, 'What could this be?'), h('p', {}, 'A sight that isn\'t on your list. Pass by to find out.')));
 function dayCard() {
-  const list = stops(), i = T.day, total = list.reduce((s, x) => s + (x.leg?.km || 0), 0), more = i + 1 < T.plan.days.length, ll = p => `${p.lat},${p.lon}`, ps = list.map(s => s.place);
+  const list = stops(), i = T.day, total = list.reduce((s, x) => s + (x.leg?.km || 0), 0), next = nextDay(), ll = p => `${p.lat},${p.lon}`, ps = list.map(s => s.place);
   const dir = new URL('https://www.google.com/maps/dir/'); const q = { api: 1, origin: ll(ps[0]), destination: ll(ps.at(-1)), travelmode: list.every(s => !s.leg || s.leg.mode === 'walk') ? 'walking' : 'driving' };
   if (ps.length > 2) q.waypoints = ps.slice(1, -1).slice(0, 9).map(ll).join('|'); dir.search = new URLSearchParams(q);
   const ul = h('ul', { className: 'stamps' }); ul.innerHTML = list.map(s => `<li>${stampSvg(s.place.cat)}</li>`).join('');
   const f = (T.look.finds || []).filter(x => T.found.has(x.id));
   card(h('div', { className: 'body' }, h('h2', { className: 'big' }, `Day ${i + 1} done`), ul,
     h('p', {}, `${plural(list.length, 'stop')}, ${total < 10 ? total.toFixed(1) : Math.round(total)} km, home by ${clock(list.at(-1).end)}.`), f.length > 0 && h('p', {}, `Found on the way: ${f.map(x => x.name).join(', ')}.`),
-    h('div', { className: 'actions' }, more && h('button', { type: 'button', className: 'go', onclick: () => openDay(i + 1) }, `On to day ${i + 2}`), ps.length > 1 && h('a', { className: 'btn', href: dir.href, target: '_blank', rel: 'noopener' }, 'Directions in Google Maps'),
+    h('div', { className: 'actions' }, next >= 0 && h('button', { type: 'button', className: 'go', onclick: () => openDay(next) }, `On to day ${next + 1}`), ps.length > 1 && h('a', { className: 'btn', href: dir.href, target: '_blank', rel: 'noopener' }, 'Directions in Google Maps'),
       h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; if (await share()) { b.textContent = 'Link copied'; setTimeout(() => b.textContent = 'Share', 2500); } } }, 'Share'),
-      h('button', { type: 'button', onclick: () => { list.forEach(s => T.visited.delete(s.place.id)); save(); openDay(i); } }, 'Walk it again'))));
-  if (T.world) frameDay();
+      h('button', { type: 'button', onclick: again }, 'Walk it again'))));
+  T.wrapped = true; drawWalk(); if (T.world) frameDay();
 }
 
 // ---------- moving ----------
@@ -334,14 +341,18 @@ $('walk').onclick = go;
 async function go() {
   const t = T; if (!t) return;
   if (t.move) { t.fast = !t.fast; return drawWalk(); }
-  const i = t.at + 1, s = stops()[i]; if (!s) return dayCard();
+  const i = t.at + 1, s = stops()[i]; if (!s) return !t.wrapped ? dayCard() : nextDay() < 0 ? again() : openDay(nextDay());
   closeCard(); t.follow = true; t.fast = false;
   if (!t.world) return collect(i);
   const pos = t.world.hero.pos, here = { lon: pos[0], lat: pos[1] }, prev = i ? stops()[i - 1].place : today().from;
   let leg = t.legs[i];
   if (!prev || km(here, prev) > .06 || !leg?.coords.length) { // wandered off, or routes still loading
     if (km(here, s.place) < .04) { fly(s.place); return collect(i); }
-    $('walk').disabled = true; leg = await routeLeg({ id: 'here', ...here }, s.place, t.road); $('walk').disabled = false;
+    $('walk').disabled = true; $('walk').textContent = 'Finding the way…';
+    // A slow router shouldn't strand anyone: after a few seconds, go straight there.
+    const straight = { ...estimateLeg(here, s.place, t.road), coords: [pos, [s.place.lon, s.place.lat]] };
+    leg = await Promise.race([routeLeg({ id: 'here', ...here }, s.place, t.road), new Promise(r => setTimeout(r, 4000, straight))]);
+    $('walk').disabled = false; if (active(t)) drawWalk();
     if (!active(t) || t.move || stops()[i] !== s && stops()[i]?.place.id !== s.place.id) return;
   }
   const cur = stops()[i]; travel(leg, () => collect(i), { from: t.mins, to: Math.max(t.mins, cur.arrive) });
