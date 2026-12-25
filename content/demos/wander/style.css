@@ -1,0 +1,116 @@
+:root {
+  --ink: #1d2150; --dusk: #353b78; --mist: #cfd3ff; --sun: #ffe14d; --coral: #ff4f5e; --mint: #7df0d0;
+  --display: 'Unbounded', system-ui, sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--dusk); color: #fff; }
+button, input, select { font: inherit; }
+button { cursor: pointer; border: 0; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 700; color: #fff; background: var(--dusk); touch-action: manipulation; }
+button:hover { filter: brightness(1.1); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+button:disabled { cursor: default; opacity: .55; }
+.go { background: var(--mint); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 15px; border-radius: 12px; }
+.quiet { background: none; color: var(--mist); padding: 0 8px; font-size: 14px; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+
+/* Home */
+.home-inner { max-width: 1080px; margin: 0 auto; padding: clamp(32px, 9vh, 96px) 24px 64px; }
+#home h1 { font: 800 clamp(48px, 10vw, 104px)/1 var(--display); letter-spacing: -.02em; }
+.lede { font-size: clamp(18px, 2.4vw, 24px); color: var(--mist); margin: 16px 0 32px; }
+#paste label { display: block; font-weight: 700; margin-bottom: 8px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; max-width: 660px; }
+.row input { flex: 1 1 260px; min-width: 0; min-height: 56px; padding: 0 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; }
+.row input::placeholder { color: #666b99; }
+.row .go { min-height: 56px; padding: 0 28px; }
+#paste-msg { min-height: 24px; margin-top: 10px; color: var(--sun); }
+#home h2 { font-size: 20px; font-weight: 800; margin: 32px 0 14px; }
+#lists { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+#lists button { width: 100%; height: auto; padding: 0; overflow: hidden; border-radius: 16px; background: var(--ink); text-align: left; display: block; }
+#lists svg { display: block; width: 100%; aspect-ratio: 8 / 5; }
+#lists .cap { display: block; padding: 14px 16px 16px; }
+#lists .cap b { display: block; font: 800 19px/1.2 var(--display); }
+#lists .cap span { display: block; margin-top: 5px; color: var(--mist); font-weight: 400; font-size: 15px; }
+
+/* Trip */
+#trip { position: fixed; inset: 0; overflow: hidden; }
+#map { position: absolute; inset: 0; isolation: isolate; }
+.panel { background: var(--ink); border-radius: 18px; }
+#head { position: absolute; left: 20px; top: 20px; width: 384px; padding: 18px 20px; display: grid; gap: 10px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#city { font: 800 clamp(24px, 3vw, 36px)/1.1 var(--display); overflow-wrap: anywhere; min-width: 0; }
+#home-btn { flex: none; }
+#summary { font-size: 15px; line-height: 1.4; color: var(--mist); }
+#days { display: flex; flex-wrap: wrap; gap: 8px; }
+#days button { flex: 1 1 50px; padding: 0 6px; font-size: 15px; white-space: nowrap; }
+#days button[aria-pressed=true] { background: var(--sun); color: var(--ink); }
+#days.many button { flex-basis: 34px; }
+#days .step, #days.many .step { flex: 0 0 44px; font-size: 20px; background: none; box-shadow: inset 0 0 0 2px var(--dusk); }
+#days .step:disabled { opacity: .35; cursor: default; }
+#days .done::after { content: ' ✓'; }
+#meta { display: grid; gap: 5px; font-size: 14px; color: var(--mist); }
+#now { color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#clock { font: 800 17px/1.3 var(--display); font-variant-numeric: tabular-nums; }
+
+#strip { position: absolute; left: 20px; right: 20px; bottom: 28px; padding: 12px; display: flex; gap: 10px; }
+#stops { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--dusk) transparent; }
+#stops li { flex: 1 0 148px; min-width: 0; }
+#stops button { width: 100%; height: 100%; min-height: 60px; padding: 9px 12px; text-align: left; border-radius: 12px; font-weight: 800; }
+#stops small { display: block; font-size: 13px; font-weight: 700; }
+#stops span { display: block; font-size: 15px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stops .visited { background: var(--sun); color: var(--ink); }
+#stops .next { background: var(--coral); color: var(--ink); }
+#walk { flex: none; min-width: 168px; min-height: 60px; }
+
+#card { position: absolute; right: 20px; top: 20px; width: 320px; max-height: calc(100% - 170px); overflow: auto; }
+#card img { display: block; width: 100%; height: 170px; object-fit: cover; border-radius: 18px 18px 0 0; }
+#card .body { padding: 18px 20px 20px; display: grid; gap: 10px; }
+#card h2 { font: 800 21px/1.2 var(--display); overflow-wrap: anywhere; }
+#card p { font-size: 15px; line-height: 1.45; color: var(--mist); }
+#card .note { color: var(--ink); background: var(--sun); border-radius: 10px; padding: 10px 12px; font-weight: 700; }
+#card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#card .actions > * { flex: 1 1 auto; }
+#card a.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--dusk); font-weight: 700; text-decoration: none; }
+#card select { width: 100%; min-height: 44px; border: 0; border-radius: 10px; padding: 0 10px; background: var(--dusk); color: #fff; }
+#card label { font-size: 14px; font-weight: 700; display: grid; gap: 6px; }
+#card .close { position: absolute; right: 10px; top: 10px; width: 44px; padding: 0; background: var(--ink); border-radius: 22px; z-index: 1; }
+#card .big { font: 800 30px/1.15 var(--display); padding-right: 40px; }
+#card .noimg h2 { padding-right: 44px; }
+#card .credit { font-size: 13px; }
+.stamps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.stamps svg { width: 44px; height: 44px; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  #card:not([hidden]) { animation: pop .28s cubic-bezier(.2, 1.4, .4, 1); }
+  .pin.fresh svg { animation: stamp .5s cubic-bezier(.2, 1.8, .4, 1); }
+  @keyframes pop { from { transform: translateY(14px) scale(.97); opacity: 0; } }
+  @keyframes stamp { from { transform: scale(1.9) rotate(-14deg); } }
+}
+
+.pin { background: none; padding: 0; min-height: 0; width: 46px; height: 58px; border-radius: 24px; }
+.pin { z-index: 2; }
+.pin.next { z-index: 4; }
+.pin.other { z-index: 1; }
+.pin svg { display: block; width: 46px; height: 58px; overflow: visible; transform-origin: 50% 100%; }
+.pin .tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; font-size: 13px; font-weight: 800; background: var(--ink); color: #fff; border-radius: 7px; padding: 3px 8px; display: none; pointer-events: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.pin.next .tag, .pin:hover .tag, .pin:focus-visible .tag { display: block; }
+.pin.other { opacity: .6; width: 14px; height: 14px; }
+.pin.other i { display: block; width: 14px; height: 14px; border-radius: 7px; border: 3px solid var(--ink); }
+.find { background: none; padding: 0; min-height: 0; width: 40px; height: 40px; }
+.find svg { width: 40px; height: 40px; display: block; }
+#loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ink); border-radius: 14px; padding: 16px 22px; font-weight: 700; max-width: 80vw; text-align: center; }
+.maplibregl-ctrl.maplibregl-ctrl-attrib { font-size: 11px; color: var(--ink); background: rgb(255 255 255 / .8); }
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0; }
+
+@media (max-width: 760px) {
+  #head { left: 10px; right: 10px; top: 10px; width: auto; padding: 12px 14px; gap: 8px; }
+  #summary { display: none; }
+  #days { flex-wrap: nowrap; overflow-x: auto; }
+  #strip { left: 10px; right: 10px; bottom: 46px; flex-direction: column; padding: 10px; }
+  #stops li { flex-basis: 140px; }
+  #walk { min-height: 50px; }
+  #card { left: 10px; right: 10px; top: auto; bottom: 206px; width: auto; max-height: 48%; }
+  #card img { height: 120px; }
+}
