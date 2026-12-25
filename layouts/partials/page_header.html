@@ -62,11 +62,7 @@
   {{ partial "page_metadata" (dict "page" $page "is_list" 0 "share" true) }}
   {{ partial "page_links_div.html" $page }}
 
-  {{ if in $page.Params.tags "Jupyter" }}
-  <h5>This post was written using a Jupyter notebook. Convert your own with <a href="https://app.mdedit.ai/tools/converter/ipynb-to-markdown">mdedit.ai's ipynb → Markdown converter</a>.</h5>
-  {{ else }}
-  <h5>Writing a dev blog? I built <a href="https://mdedit.ai/">mdedit.ai</a> and use it to write mine. Join 12,000+ users.</h5>
-  {{ end }}
+  {{ partial "mdedit_line.html" $page }}
 </div>
 
 
@@ -96,5 +92,8 @@
     {{ partial "page_metadata" (dict "page" $page "is_list" 0 "share" true) }}
     {{ partial "page_links_div.html" $page }}
   {{end}}
+
+  {{/* Pages without an image show the line only when they ask for it. */}}
+  {{ if $page.Params.mdedit_line }}{{ partial "mdedit_line.html" $page }}{{ end }}
 </div>
 {{end}}
