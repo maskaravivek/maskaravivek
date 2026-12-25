@@ -199,10 +199,25 @@ function retime() { // same order, real street times
 }
 function drawRoute() { T.world.setLine('route', T.legs.filter(Boolean).flatMap(l => l.coords)); T.world.setLine('walked', T.legs.slice(0, T.at + 1).filter(Boolean).flatMap(l => l.coords)); }
 function frameDay() {
-  const b = new maplibregl.LngLatBounds(); stops().forEach(s => b.extend([s.place.lon, s.place.lat])); b.extend(T.world.hero.pos); T.fly = null;
-  const wide = innerWidth > 760; T.follow = true;
-  arrange(); T.world.map.setPadding(T.pad = pad());
-  T.world.map.fitBounds(b, { padding: onPhone() ? { top: 64, bottom: 24, left: 40, right: 96 } : wide ? { top: 90, bottom: 60, left: 380, right: 90 } : { top: 70, bottom: 50, left: 60, right: 70 }, pitch: 52, bearing: 0, maxZoom: 16.6, duration: still.matches ? 0 : 1600 });
+  const { map, hero } = T.world, pts = [...stops().map(s => [s.place.lon, s.place.lat]), hero.pos]; T.fly = null; T.follow = true;
+  arrange(); map.setPadding(T.pad = pad());
+  const was = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  // The space the pins may use: clear of the panels, with room for the pin above each point and the traveler beside it.
+  const p = T.pad, phone = onPhone(), W = innerWidth, H = innerHeight, side = $('head').getBoundingClientRect().right;
+  const box = phone ? { l: p.left + 36, r: W - p.right - 72, t: p.top + 64, b: H - p.bottom - 24 } : { l: side + 40, r: W - 110, t: 90, b: $('strip').getBoundingClientRect().top - 40 };
+  const b = new maplibregl.LngLatBounds(); pts.forEach(x => b.extend(x));
+  map.jumpTo({ ...map.cameraForBounds(b, { maxZoom: 16.6, bearing: 0 }), pitch: 52, bearing: 0 });
+  // The tilt spreads out whatever is near the viewer, so measure where the pins land and adjust.
+  for (let i = 0; i < 12; i++) {
+    const at = pts.map(x => map.project(x)), xs = at.map(q => q.x), ys = at.map(q => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const over = Math.max((x1 - x0) / Math.max(60, box.r - box.l), (y1 - y0) / Math.max(40, box.b - box.t)), dx = (x0 + x1 - box.l - box.r) / 2, dy = (y0 + y1 - box.t - box.b) / 2;
+    if (over <= 1 && over > .9 && Math.hypot(dx, dy) < 3) break;
+    const c = map.project(map.getCenter());
+    map.jumpTo({ center: map.unproject([c.x + dx, c.y + dy]) });
+    map.jumpTo({ zoom: Math.min(16.6, map.getZoom() - Math.max(-.5, Math.min(1.5, Math.log2(over / .95)))) });
+  }
+  const to = { center: map.getCenter(), zoom: map.getZoom(), pitch: 52, bearing: 0 };
+  if (still.matches) return; map.jumpTo(was); map.easeTo({ ...to, duration: 1600 });
 }
 
 // ---------- panels ----------
