@@ -98,7 +98,7 @@ function car() {
   return g;
 }
 
-export function createWorld(container, { places, road, minutes }) {
+export function createWorld(container, { places, road, minutes, compact = false }) {
   const midLat = places[0].lat, phase0 = phaseAt(minutes);
   const roofs = Math.abs(midLat) < 31 ? 'sand' : Math.abs(midLat) > 50 ? 'slate' : 'coral';
   const bounds = new maplibregl.LngLatBounds(); places.forEach(p => bounds.extend([p.lon, p.lat]));
@@ -106,7 +106,10 @@ export function createWorld(container, { places, road, minutes }) {
     container, style: style(road, roofs, phase0), bounds, fitBoundsOptions: { padding: 80 }, pitch: 50, maxPitch: 75, attributionControl: false,
     canvasContextAttributes: { antialias: true }, keyboard: false,
   });
-  map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: 'Routes: FOSSGIS OSRM · Sights: Wikipedia' }), 'bottom-right');
+  map.addControl(new maplibregl.AttributionControl({ compact, customAttribution: 'Routes: FOSSGIS OSRM · Sights: Wikipedia' }), 'bottom-right');
+
+  // On phones the credits show for a few seconds, then fold into the "i" button.
+  if (compact) map.once('idle', () => setTimeout(() => { const c = container.querySelector('.maplibregl-compact-show'); c?.classList.remove('maplibregl-compact-show'); c?.removeAttribute('open'); }, 6000));
 
   const hero = { pos: [places[0].lon, places[0].lat], heading: 0, mode: 'walk', moving: false, shown: false, aside: 0 };
   const layer = {

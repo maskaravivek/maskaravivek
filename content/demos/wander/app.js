@@ -98,6 +98,9 @@ $('home-btn').onclick = () => { history.pushState({}, '', location.pathname); sh
 
 // ---------- trip ----------
 let T = null; // everything about the open trip
+// Phones get their own layouts: upright (panels above and below the map) and sideways (panels left and right).
+const upright = matchMedia('(max-width: 560px), (max-width: 760px) and (min-height: 501px)'), sideways = matchMedia('(min-width: 561px) and (max-height: 500px)');
+const onPhone = () => upright.matches || sideways.matches;
 const loading = msg => { $('loading').hidden = !msg; $('loading').textContent = msg || ''; };
 const save = () => store.set('trip.' + T.list.id, { visited: [...T.visited], finds: [...T.found], cats: T.cats, out: [...T.out], days: T.force, day: T.day });
 const pair = (a, b) => a.id + '>' + b.id;
@@ -132,7 +135,7 @@ async function startTrip(list) {
   drawHead(); drawStrip(); loading('Drawing the city…');
   try {
     $('walk').disabled = true;
-    const world = createWorld($('map'), { places: list.places, road: isRoadTrip(list.places), minutes: t.mins });
+    const world = createWorld($('map'), { places: list.places, road: isRoadTrip(list.places), minutes: t.mins, compact: onPhone() });
     const { map } = world; t.dispose = world.destroy; map.setPadding(pad());
     map.on('dragstart', () => t.follow = false); map.on('rotatestart', e => e.originalEvent && (t.follow = false));
     map.on('click', e => wanderTo([e.lngLat.lng, e.lngLat.lat]));
@@ -144,7 +147,28 @@ async function startTrip(list) {
   t.raf = requestAnimationFrame(tick);
   openDay(t.day);
 }
-const pad = () => innerWidth > 760 ? { top: 20, bottom: 110, left: 0, right: 0 } : { top: 155, bottom: 150, left: 0, right: 0 };
+/** The part of the map the panels leave uncovered, so the camera can aim at the middle of it. */
+function pad() {
+  if (!onPhone()) return { top: 20, bottom: 110, left: 0, right: 0 };
+  const box = id => $(id).getBoundingClientRect(), head = box('head'), foot = box('strip'), open = !$('card').hidden, c = box('card');
+  if (upright.matches) return { top: head.bottom, bottom: innerHeight - (open ? c.top : foot.top), left: 0, right: 0 };
+  return { top: 0, bottom: innerHeight - foot.top, left: head.right, right: open ? innerWidth - c.left : 0 };
+}
+/** Slide the camera to suit when panels open, close or resize. */
+function settle(dt) {
+  const { map } = T.world, now = map.getPadding(), to = T.pad ||= pad(), sides = Object.keys(to);
+  if (sides.every(k => Math.abs(now[k] - to[k]) < .5) || !T.move && !T.fly && map.isMoving()) return;
+  const f = still.matches ? 1 : 1 - Math.exp(-dt * 9);
+  map.setPadding(Object.fromEntries(sides.map(k => [k, Math.abs(now[k] - to[k]) < 1 ? to[k] : now[k] + (to[k] - now[k]) * f])));
+}
+/** Phones show one thing at a time: details, or the day's plan. */
+function arrange() {
+  const open = !$('card').hidden, was = $('trip').className;
+  $('trip').className = (open ? 'carded ' : '') + (T?.move ? 'moving' : '');
+  if (T) T.pad = null;
+  if (was.includes('carded') && !open) showNext();
+}
+const showNext = () => $('stops').children[Math.min(T.at + 1, stops().length - 1)]?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
 async function openDay(i) {
   const t = T; t.day = i; t.move = null; t.look = { photos: t.look.photos || {}, finds: [] }; save();
@@ -175,7 +199,8 @@ function drawRoute() { T.world.setLine('route', T.legs.filter(Boolean).flatMap(l
 function frameDay() {
   const b = new maplibregl.LngLatBounds(); stops().forEach(s => b.extend([s.place.lon, s.place.lat])); b.extend(T.world.hero.pos); T.fly = null;
   const wide = innerWidth > 760; T.follow = true;
-  T.world.map.fitBounds(b, { padding: wide ? { top: 90, bottom: 60, left: 380, right: 90 } : { top: 70, bottom: 50, left: 60, right: 70 }, pitch: 52, bearing: 0, maxZoom: 16.6, duration: still.matches ? 0 : 1600 });
+  arrange(); T.world.map.setPadding(T.pad = pad());
+  T.world.map.fitBounds(b, { padding: onPhone() ? { top: 64, bottom: 24, left: 40, right: 96 } : wide ? { top: 90, bottom: 60, left: 380, right: 90 } : { top: 70, bottom: 50, left: 60, right: 70 }, pitch: 52, bearing: 0, maxZoom: 16.6, duration: still.matches ? 0 : 1600 });
 }
 
 // ---------- panels ----------
@@ -206,9 +231,10 @@ function drawStrip() {
   $('stops').replaceChildren(...stops().map((s, i) => h('li', {}, h('button', { type: 'button', title: s.place.name,
     className: T.visited.has(s.place.id) ? 'visited' : i === T.at + 1 ? 'next' : '', onclick: () => look(i) },
     h('small', {}, `${clock(s.start)} · ${CATS[s.place.cat].short}`), h('span', {}, s.place.name)))));
-  $('stops').children[Math.min(T.at + 1, stops().length - 1)]?.scrollIntoView({ block: 'nearest', inline: 'center' }); drawWalk();
+  showNext(); drawWalk();
 }
 function drawWalk() {
+  arrange();
   const s = stops()[T.at + 1], b = $('walk'); b.hidden = false;
   b.textContent = T.move ? (T.fast ? 'Slower' : 'Faster') : !s ? 'Finish the day' : T.at < 0 && !today().from ? 'Start the day' : { walk: 'Keep walking', ride: 'Take a ride', drive: 'Drive on' }[s.leg.mode];
 }
@@ -231,9 +257,9 @@ function drawPins() {
   T.fresh = null;
 }
 
-function card(...kids) { const c = $('card'); c.replaceChildren(h('button', { type: 'button', className: 'close', 'aria-label': 'Close', onclick: closeCard }, '✕'), ...kids.filter(Boolean)); c.hidden = true; void c.offsetWidth; c.hidden = false; c.scrollTop = 0; clearTimeout(T?.cardTimer); }
-function closeCard() { $('card').hidden = true; if (T) clearTimeout(T.cardTimer); }
-const photo = w => w?.img ? h('img', { src: w.img, alt: w.name, onerror() { this.remove(); } }) : null;
+function card(...kids) { const c = $('card'); c.replaceChildren(h('button', { type: 'button', className: 'close', 'aria-label': 'Close', onclick: closeCard }, '✕'), ...kids.filter(Boolean)); c.hidden = true; void c.offsetWidth; c.hidden = false; c.scrollTop = 0; clearTimeout(T?.cardTimer); arrange(); }
+function closeCard() { $('card').hidden = true; if (T) { clearTimeout(T.cardTimer); arrange(); } }
+const photo = w => w?.img ? h('img', { src: w.img, alt: w.name, onerror() { this.remove(); arrange(); } }) : null;
 
 function look(i) {
   const s = stops()[i], p = s.place; stopCard(i);
@@ -245,15 +271,15 @@ function stopCard(i, arrived = false) {
   const pick = h('select', { onchange: e => { T.cats[p.id] = e.target.value; save(); rebuild(); } }, ...Object.entries(CATS).map(([k, c]) => h('option', { value: k, selected: k === p.cat }, c.label)));
   card(photo(w), h('div', { className: 'body' + (w?.img ? '' : ' noimg') },
     arrived && h('p', {}, 'Stamped!'), h('h2', {}, p.name), h('p', {}, `${clock(s.start)} to ${clock(s.end)}. ${by ? by + ' to get here.' : 'First stop of the day.'}`),
-    p.note.length > 1 && h('p', { className: 'note' }, p.note), w?.about && h('p', {}, w.about), p.offroad && h('p', {}, `This pin is ${Math.round(p.offroad)} km from the nearest road, so travel times to and from it are a rough guess.`), p.address && h('p', {}, p.address),
+    p.note.length > 1 && h('p', { className: 'note' }, p.note), w?.about && h('p', { className: arrived ? 'extra' : '' }, w.about), p.offroad && h('p', {}, `This pin is ${Math.round(p.offroad)} km from the nearest road, so travel times to and from it are a rough guess.`), p.address && h('p', { className: arrived ? 'extra' : '' }, p.address),
     h('div', { className: 'actions' }, h('a', { className: 'btn', href: p.url, target: '_blank', rel: 'noopener' }, 'Google Maps'),
       done && !arrived && h('button', { type: 'button', onclick: () => { T.visited.delete(p.id); save(); openDay(T.day); } }, 'Undo stamp'),
       !arrived && T.plan.days.flatMap(d => d.stops).length > 1 && h('button', { type: 'button', onclick: () => { T.out.add(p.id); save(); rebuild(); } }, 'Leave out')),
     !arrived && h('label', {}, p.guessed && !T.cats[p.id] ? 'Kind of place (our guess)' : 'Kind of place', pick),
-    w?.img && h('p', { className: 'credit' }, h('a', { href: w.url, target: '_blank', rel: 'noopener' }, 'Photo from Wikipedia'))));
+    w?.img && h('p', { className: 'credit' + (arrived ? ' extra' : '') }, h('a', { href: w.url, target: '_blank', rel: 'noopener' }, 'Photo from Wikipedia'))));
 }
 function findCard(f, fresh) {
-  card(photo(f), h('div', { className: 'body' }, h('h2', {}, fresh ? `You found ${f.name}` : f.name), f.about && h('p', {}, f.about[0].toUpperCase() + f.about.slice(1) + '.'), fresh && h('p', {}, 'Not on your list, but right on your way.'),
+  card(photo(f), h('div', { className: 'body' }, h('h2', {}, fresh ? `You found ${f.name}` : f.name), f.about && h('p', {}, f.about[0].toUpperCase() + f.about.slice(1) + '.'), fresh && h('p', { className: 'extra' }, 'Not on your list, but right on your way.'),
     h('div', { className: 'actions' }, h('a', { className: 'btn', href: f.url, target: '_blank', rel: 'noopener' }, 'Read more'))));
   if (fresh) T.cardTimer = setTimeout(closeCard, 7000);
 }
@@ -316,6 +342,7 @@ const turn = (a, b, f) => a + ((((b - a) % 360) + 540) % 360 - 180) * f;
 
 function step(dt) {
   const t = T, m = t.move, { hero, map } = t.world;
+  settle(dt);
   if (m || !t.follow) t.fly = null;
   if (t.fly) flyStep(dt);
   if (m) {
@@ -369,6 +396,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => T?.keys.delete(KEY[e.code]));
 addEventListener('blur', () => T?.keys.clear());
-addEventListener('resize', () => T?.world?.map.setPadding(pad()));
+addEventListener('resize', () => { if (T) T.pad = null; });
 
 route();
