@@ -10,7 +10,7 @@ authors:
 superuser: true
 
 # Role/position
-role: Senior SDE @ Micromart
+role: Staff Software Engineer @ Micromart
 
 # Organizations/Affiliations
 organizations:
@@ -18,7 +18,7 @@ organizations:
   url: "https://www.micromart.com/"
 
 # Short bio (displayed in user profile at end of posts)
-bio: I build apps, write about tech, and ship products used by thousands. Senior SDE @ Micromart.
+bio: I build apps, write about tech, and ship products used by thousands. Staff Software Engineer @ Micromart.
 
 interests:
 - Building Products & Developer Tools
@@ -70,7 +70,7 @@ user_groups:
 - Visitors
 ---
 
-I'm a Senior Software Engineer at [Micromart](https://www.micromart.com/), where I've been working since October 2025. Prior to Micromart, I was at Remitly, building the client-platform layer of the core app serving ~10 million customers globally. Before that, I was at JP Morgan, where I helped productionalize a blockchain-based internal intelligence platform, similar in concept to Etherscan.
+I'm a Staff Software Engineer at [Micromart](https://www.micromart.com/), where I've been working since October 2025. Prior to Micromart, I was at Remitly, building the client-platform layer of the core app serving ~10 million customers globally. Before that, I was at JP Morgan, where I helped productionalize a blockchain-based internal intelligence platform, similar in concept to Etherscan.
 
 Prior to that, I earned my M.S. in Computer Science from Arizona State University with a thesis in [Compositional Actions in Videos with Temporal Ordering](https://search.lib.asu.edu/discovery/fulldisplay?context=PC&vid=01ASU_INST:01ASU&search_scope=MyInst_and_CI&tab=Everything&docid=cdi_proquest_journals_2670610608). Before pursuing Masters, I worked at Zeta, where I helped design and launch a cafeteria-digitization suite adopted by ~700 corporates, handling over 1 million monthly transactions. Earlier, I completed my Bachelor's in Software Engineering at Delhi Technological University.
 
